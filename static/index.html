@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dice Inside the Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#eceff4;
+  --panel:#ffffff;
+  --ink:#14161c;
+  --muted:#6d7484;
+  --rule:#dce0e8;
+  --cold:212;
+  --hot:18;
+  --accent:hsl(212 68% 46%);
+  --accent-soft:hsl(212 68% 46% / .10);
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Public Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--ground);color:var(--ink);
+  font-family:var(--body);font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1020px;margin:0 auto;padding:0 24px 96px}
+
+/* ---------- masthead ---------- */
+.masthead{padding:72px 0 40px;border-bottom:1px solid var(--rule)}
+.kicker{
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 18px;
+}
+h1{
+  font-family:var(--display);font-weight:800;
+  font-size:clamp(38px,7vw,74px);line-height:.98;letter-spacing:-.03em;
+  margin:0 0 20px;max-width:14ch;
+}
+.standfirst{font-size:19px;line-height:1.5;max-width:60ch;color:#333844;margin:0}
+.standfirst em{font-style:normal;background:var(--accent-soft);padding:0 4px;border-radius:3px}
+.status{
+  display:inline-flex;align-items:center;gap:9px;margin-top:26px;
+  font-family:var(--mono);font-size:12.5px;color:var(--muted);
+  border:1px solid var(--rule);border-radius:999px;padding:6px 14px;background:var(--panel);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#c2c7d2}
+.dot.on{background:#1f9d55}
+.dot.off{background:#d64545}
+
+/* ---------- panels ---------- */
+.panel{
+  --accent:hsl(212 68% 46%);
+  --accent-soft:hsl(212 68% 46% / .10);
+  background:var(--panel);border:1px solid var(--rule);
+  border-radius:4px;padding:34px 32px;margin-top:28px;
+  border-top:3px solid var(--accent);
+  transition:border-top-color .35s ease;
+}
+.phead{display:flex;gap:18px;align-items:baseline;margin-bottom:8px}
+.letter{
+  font-family:var(--display);font-weight:800;font-size:15px;
+  color:var(--accent);letter-spacing:.06em;transition:color .35s ease;
+}
+h2{font-family:var(--display);font-weight:700;font-size:27px;letter-spacing:-.02em;margin:0}
+.blurb{color:var(--muted);max-width:66ch;margin:0 0 26px;font-size:15.5px}
+
+/* ---------- controls ---------- */
+.controls{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:22px}
+label{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.val{color:var(--ink);font-weight:500}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:22px;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--rule);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--rule);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:var(--accent);margin-top:-6px;cursor:pointer;transition:background .35s ease}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;
+  background:var(--accent);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.thermal{height:4px;border-radius:2px;margin-top:7px;
+  background:linear-gradient(90deg,hsl(212 68% 46%),hsl(140 45% 45%),hsl(45 85% 50%),hsl(18 78% 52%))}
+textarea,input[type=text],input[type=number],select{
+  width:100%;font-family:var(--body);font-size:15px;color:var(--ink);
+  background:#fbfcfd;border:1px solid var(--rule);border-radius:3px;padding:11px 13px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button{
+  font-family:var(--body);font-weight:600;font-size:15px;color:#fff;background:var(--accent);
+  border:0;border-radius:3px;padding:12px 22px;cursor:pointer;transition:background .35s ease,opacity .2s}
+button:hover{opacity:.88}
+button:disabled{opacity:.45;cursor:progress}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.note{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.check{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.check input{width:15px;height:15px;accent-color:var(--accent)}
+
+/* ---------- output ---------- */
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:24px}
+.card{border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:3px;
+  padding:15px 17px;background:#fbfcfd;font-size:14.5px;line-height:1.55;transition:border-left-color .35s ease}
+.card .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);display:block;margin-bottom:8px}
+.verdict{margin-top:22px;padding:14px 17px;border-radius:3px;background:var(--accent-soft);
+  font-size:15px;border-left:3px solid var(--accent)}
+.verdict strong{font-weight:600}
+.err{margin-top:20px;padding:13px 16px;border-radius:3px;background:#fdf0f0;
+  border-left:3px solid #d64545;font-size:14.5px}
+.empty{margin-top:22px;color:var(--muted);font-size:14.5px;font-style:italic}
+
+/* ---------- bars ---------- */
+.bars{margin-top:24px;display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:112px 1fr 48px;align-items:center;gap:12px}
+.bar .tok{font-family:var(--mono);font-size:13px;text-align:right;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{height:19px;background:#f1f3f7;border-radius:2px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);transition:width .5s cubic-bezier(.2,.7,.3,1),background .35s ease}
+.bar .pct{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.stats{display:flex;gap:26px;margin-top:20px;flex-wrap:wrap}
+.stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-family:var(--display);font-weight:700;font-size:25px;letter-spacing:-.02em}
+
+/* ---------- seed columns ---------- */
+.split{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:24px}
+.col h3{font-family:var(--display);font-weight:700;font-size:16px;margin:0 0 4px}
+.col .sub{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin:0 0 13px}
+.badge{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:13px}
+.badge.same{background:#e7f5ec;color:#17683c}
+.badge.diff{background:#fdf0e6;color:#9a4a12}
+.run{border:1px solid var(--rule);border-radius:3px;padding:11px 13px;margin-bottom:8px;
+  font-size:14px;background:#fbfcfd}
+.run .n{font-family:var(--mono);font-size:10.5px;color:var(--muted);display:block;margin-bottom:5px}
+
+/* ---------- results ---------- */
+.chartwrap{margin-top:24px;overflow-x:auto}
+svg{display:block;max-width:100%;height:auto}
+table{width:100%;border-collapse:collapse;margin-top:26px;font-size:14.5px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);font-weight:400}
+td{font-family:var(--mono);font-size:13.5px}
+.best td{background:var(--accent-soft);font-weight:500}
+.flip{border:1px solid var(--rule);border-radius:3px;padding:14px 16px;margin-top:10px;background:#fbfcfd}
+.flip .q{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:7px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.chip{font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:3px;background:#eef0f4;color:var(--muted)}
+.chip.hit{background:#e7f5ec;color:#17683c}
+.chip.miss{background:#fdf0f0;color:#a33}
+
+footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--rule);
+  font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="masthead">
+  <p class="kicker">Randomness in deep learning &middot; interactive report</p>
+  <h1>The dice inside the model</h1>
+  <p class="standfirst">A language model does not decide what to say next. It computes a probability
+  distribution over every possible next token and then <em>rolls a die</em>. This page lets you
+  hold that die, weight it, and freeze it — and then shows what happens to the model's accuracy
+  when you let it roll many times instead of once.</p>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">checking ollama…</span></div>
+</header>
+
+<!-- ============================ A ============================ -->
+<section class="panel" id="panelA">
+  <div class="phead"><span class="letter">A</span><h2>Hold the die</h2></div>
+  <p class="blurb">Temperature reshapes the distribution before the roll: at 0 the model always
+  takes the single most likely token, and higher values give unlikely tokens a real chance.
+  Top-k and top-p decide how much of the tail is allowed into the draw at all. Generate three
+  times and watch how many of the three come back different.</p>
+
+  <label for="promptA">Prompt</label>
+  <textarea id="promptA" rows="2">Invent a name for a colour that has never existed, and describe it in one sentence.</textarea>
+
+  <div class="controls" style="margin-top:22px">
+    <div>
+      <label for="tempA">Temperature <span class="val" id="tempAv">0.80</span></label>
+      <input type="range" id="tempA" min="0" max="2" step="0.05" value="0.8">
+      <div class="thermal"></div>
+    </div>
+    <div>
+      <label for="toppA">Top-p <span class="val" id="toppAv">0.90</span></label>
+      <input type="range" id="toppA" min="0.1" max="1" step="0.05" value="0.9">
+    </div>
+    <div>
+      <label for="topkA">Top-k <span class="val" id="topkAv">40</span></label>
+      <input type="range" id="topkA" min="1" max="100" step="1" value="40">
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="runA">Generate three</button>
+    <span class="check"><input type="checkbox" id="lockA"><label for="lockA"
+      style="margin:0;text-transform:none;letter-spacing:0;font-size:12.5px">lock seed to 42</label></span>
+    <span class="note" id="noteA">about 15 seconds</span>
+  </div>
+  <div id="outA"></div>
+</section>
+
+<!-- ============================ B ============================ -->
+<section class="panel" id="panelB">
+  <div class="phead"><span class="letter">B</span><h2>See the die's faces</h2></div>
+  <p class="blurb">Ollama does not report the model's internal probabilities, so this module
+  measures them the way you would measure a loaded die: ask for exactly one token, repeat many
+  times, and count what comes up. Raise the temperature and the histogram flattens — that
+  spreading is the whole mechanism, made visible.</p>
+
+  <label for="promptB">Prompt (the model continues it by one token)</label>
+  <select id="presetB" style="margin-bottom:10px">
+    <option value="My favourite season of the year is">My favourite season of the year is …</option>
+    <option value="The best animal to keep as a pet is a">The best animal to keep as a pet is a …</option>
+    <option value="The capital city of France is">The capital city of France is … (very peaked)</option>
+    <option value="A single word to describe the ocean:">A single word to describe the ocean: …</option>
+  </select>
+  <input type="text" id="promptB" value="My favourite season of the year is">
+
+  <div class="controls" style="margin-top:22px">
+    <div>
+      <label for="tempB">Temperature <span class="val" id="tempBv">1.00</span></label>
+      <input type="range" id="tempB" min="0" max="2" step="0.05" value="1.0">
+      <div class="thermal"></div>
+    </div>
+    <div>
+      <label for="nB">Rolls <span class="val" id="nBv">20</span></label>
+      <input type="range" id="nB" min="8" max="48" step="4" value="20">
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="runB">Roll the die</button>
+    <span class="note" id="noteB">about 30 seconds for 20 rolls</span>
+  </div>
+  <div id="outB"></div>
+</section>
+
+<!-- ============================ C ============================ -->
+<section class="panel" id="panelC">
+  <div class="phead"><span class="letter">C</span><h2>Freeze the die</h2></div>
+  <p class="blurb">The randomness is not real randomness. It comes from a pseudo-random number
+  generator, and fixing its seed replays the identical sequence of draws. Both columns below run
+  at the same temperature; only the left one pins the seed. This is why every paper in the field
+  reports a seed, and why "we ran it once and it worked" is not a result.</p>
+
+  <label for="promptC">Prompt</label>
+  <textarea id="promptC" rows="2">Describe a sunset over the ocean in one sentence.</textarea>
+
+  <div class="controls" style="margin-top:22px">
+    <div>
+      <label for="tempC">Temperature <span class="val" id="tempCv">1.00</span></label>
+      <input type="range" id="tempC" min="0.1" max="2" step="0.05" value="1.0">
+      <div class="thermal"></div>
+    </div>
+    <div>
+      <label for="seedC">Seed</label>
+      <input type="number" id="seedC" value="42" min="0" max="99999">
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="runC">Run both columns</button>
+    <span class="note">six generations, about 30 seconds</span>
+  </div>
+  <div id="outC"></div>
+</section>
+
+<!-- ============================ D ============================ -->
+<section class="panel" id="panelD">
+  <div class="phead"><span class="letter">D</span><h2>Roll it eight times</h2></div>
+  <p class="blurb">Everything above shows that randomness makes output vary. This module shows it
+  makes output <em>better</em> — but only when the samples are aggregated. Each problem was solved
+  once greedily and eight times stochastically at each temperature; the sampled answers were then
+  settled by majority vote. Measured offline by <span class="note">run_experiment.py</span>.</p>
+  <div id="outD"><p class="empty">Loading measured results…</p></div>
+</section>
+
+<footer>
+  Local models via Ollama. No data leaves this machine.<br>
+  Modules A–C generate live; module D reads results measured offline.
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* Accent hue is driven by temperature: cold blue at 0, hot orange at 2.
+   This is the one place the page spends its boldness. */
+function paint(panel, t){
+  const h = 212 - (Math.min(t, 2) / 2) * (212 - 18);
+  panel.style.setProperty('--accent', `hsl(${h.toFixed(0)} 70% 46%)`);
+  panel.style.setProperty('--accent-soft', `hsl(${h.toFixed(0)} 70% 46% / .10)`);
+}
+
+function bindTemp(sliderId, labelId, panelId){
+  const s = $(sliderId), l = $(labelId), p = $(panelId);
+  const sync = () => { l.textContent = (+s.value).toFixed(2); paint(p, +s.value); };
+  s.addEventListener('input', sync); sync();
+}
+function bindVal(sliderId, labelId, digits){
+  const s = $(sliderId), l = $(labelId);
+  const sync = () => { l.textContent = digits ? (+s.value).toFixed(digits) : s.value; };
+  s.addEventListener('input', sync); sync();
+}
+
+async function post(url, body){
+  const r = await fetch(url, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const errBox = m => `<div class="err">${esc(m)}</div>`;
+
+async function withButton(btn, label, fn){
+  const original = btn.textContent;
+  btn.disabled = true; btn.textContent = label;
+  try { await fn(); } finally { btn.disabled = false; btn.textContent = original; }
+}
+
+/* ---------------- health ---------------- */
+fetch('/api/health').then(r => r.json()).then(d => {
+  $('dot').className = 'dot ' + (d.ollama ? 'on' : 'off');
+  $('statusText').textContent = d.ollama
+    ? `ollama connected · ${d.model}`
+    : 'ollama not responding — open the Ollama app';
+}).catch(() => {
+  $('dot').className = 'dot off';
+  $('statusText').textContent = 'backend not responding';
+});
+
+/* ---------------- A ---------------- */
+bindTemp('tempA','tempAv','panelA');
+bindVal('toppA','toppAv',2);
+bindVal('topkA','topkAv',0);
+
+$('runA').addEventListener('click', () => withButton($('runA'),'sampling…', async () => {
+  $('outA').innerHTML = '';
+  try{
+    const d = await post('/api/generate', {
+      prompt: $('promptA').value,
+      temperature: +$('tempA').value,
+      top_p: +$('toppA').value,
+      top_k: +$('topkA').value,
+      seed: $('lockA').checked ? 42 : null,
+      n: 3
+    });
+    const cards = d.outputs.map((o,i) =>
+      `<div class="card"><span class="tag">run ${i+1}</span>${esc(o)}</div>`).join('');
+    const verdict = d.identical
+      ? `<strong>All three identical.</strong> With ${$('lockA').checked
+          ? 'the seed pinned, the same draws are replayed every time'
+          : 'temperature this low the distribution is effectively a point mass'}.`
+      : `<strong>${d.unique} of 3 outputs differ.</strong> Same prompt, same weights — the
+         difference is entirely the sampling.`;
+    $('outA').innerHTML = `<div class="cards">${cards}</div>
+      <div class="verdict">${verdict}</div>
+      <p class="note" style="margin-top:12px">${d.seconds}s · ${esc(d.model)}</p>`;
+  } catch(e){ $('outA').innerHTML = errBox(e.message); }
+}));
+
+/* ---------------- B ---------------- */
+bindTemp('tempB','tempBv','panelB');
+bindVal('nB','nBv',0);
+$('presetB').addEventListener('change', e => { $('promptB').value = e.target.value; });
+$('nB').addEventListener('input', () => {
+  $('noteB').textContent = `about ${Math.round(+$('nB').value * 1.4)} seconds for ${$('nB').value} rolls`;
+});
+
+$('runB').addEventListener('click', () => withButton($('runB'),'rolling…', async () => {
+  $('outB').innerHTML = '<p class="empty">Rolling — this runs one generation per roll.</p>';
+  try{
+    const d = await post('/api/distribution', {
+      prompt: $('promptB').value,
+      temperature: +$('tempB').value,
+      n_samples: +$('nB').value
+    });
+    const max = d.counts[0].count;
+    const bars = d.counts.map(c => {
+      const pct = (100 * c.count / d.n_samples);
+      return `<div class="bar">
+        <span class="tok">${esc(c.token)}</span>
+        <span class="track"><span class="fill" style="width:${100*c.count/max}%"></span></span>
+        <span class="pct">${pct.toFixed(0)}%</span></div>`;
+    }).join('');
+    $('outB').innerHTML = `<div class="bars">${bars}</div>
+      <div class="stats">
+        <div class="stat"><div class="k">distinct tokens</div><div class="v">${d.distinct}</div></div>
+        <div class="stat"><div class="k">entropy</div><div class="v">${d.entropy_bits} bits</div></div>
+        <div class="stat"><div class="k">rolls</div><div class="v">${d.n_samples}</div></div>
+      </div>
+      <div class="verdict">${d.distinct === 1
+        ? '<strong>One face only.</strong> At this temperature the draw is deterministic in practice — the die has collapsed to a point.'
+        : `<strong>${d.distinct} different tokens across ${d.n_samples} rolls.</strong> Entropy measures how spread the estimate is: 0 bits means no uncertainty, and each extra bit means roughly twice as many plausible continuations.`}</div>
+      <p class="note" style="margin-top:12px">${d.seconds}s</p>`;
+  } catch(e){ $('outB').innerHTML = errBox(e.message); }
+}));
+
+/* ---------------- C ---------------- */
+bindTemp('tempC','tempCv','panelC');
+
+$('runC').addEventListener('click', () => withButton($('runC'),'running…', async () => {
+  $('outC').innerHTML = '<p class="empty">Running six generations.</p>';
+  try{
+    const d = await post('/api/seed', {
+      prompt: $('promptC').value,
+      temperature: +$('tempC').value,
+      seed: +$('seedC').value,
+      runs: 3
+    });
+    const col = (o, title, sub) => `
+      <div class="col"><h3>${title}</h3><p class="sub">${sub}</p>
+      <span class="badge ${o.reproducible ? 'same' : 'diff'}">${
+        o.reproducible ? 'all identical' : o.distinct + ' distinct outputs'}</span>
+      ${o.outputs.map((t,i) => `<div class="run"><span class="n">run ${i+1}</span>${esc(t)}</div>`).join('')}
+      </div>`;
+    $('outC').innerHTML = `<div class="split">
+        ${col(d.fixed, 'Seed pinned', `seed = ${d.seed}, T = ${d.temperature}`)}
+        ${col(d.free, 'Seed free', `fresh seed each call, T = ${d.temperature}`)}
+      </div>
+      <div class="verdict">${
+        d.fixed.reproducible && !d.free.reproducible
+        ? '<strong>Reproducible without being deterministic.</strong> Both columns sample at the same temperature and draw from the same distribution. Pinning the seed does not remove the randomness — it replays it.'
+        : d.fixed.reproducible && d.free.reproducible
+        ? '<strong>Both columns matched.</strong> The temperature is low enough that sampling almost always picks the same tokens. Raise it and run again to separate the columns.'
+        : '<strong>Unexpected: the pinned column varied.</strong> Worth noting in the write-up — seeded decoding can still drift if the server batches requests differently between calls.'
+      }</div>`;
+  } catch(e){ $('outC').innerHTML = errBox(e.message); }
+}));
+
+/* ---------------- D ---------------- */
+function lineChart(series, greedy){
+  const W = 940, H = 420, m = {t:24, r:150, b:52, l:62};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const all = series.flatMap(s => s.curve).concat(greedy ? [greedy] : []);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.14 || 0.05;
+  lo = Math.max(0, lo - pad); hi = Math.min(1, hi + pad);
+  const X = k => m.l + (k - 1) / 7 * iw;
+  const Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
+  const hue = t => 212 - (Math.min(t,2)/2)*(212-18);
+
+  let g = '';
+  for (let i = 0; i <= 4; i++){
+    const v = lo + (hi - lo) * i / 4, y = Y(v);
+    g += `<line x1="${m.l}" y1="${y}" x2="${m.l+iw}" y2="${y}" stroke="#e6e9ef"/>
+      <text x="${m.l-12}" y="${y+4}" text-anchor="end" font-family="IBM Plex Mono, monospace"
+      font-size="11" fill="#6d7484">${(v*100).toFixed(0)}%</text>`;
+  }
+  for (let k = 1; k <= 8; k++){
+    g += `<text x="${X(k)}" y="${m.t+ih+24}" text-anchor="middle"
+      font-family="IBM Plex Mono, monospace" font-size="11" fill="#6d7484">${k}</text>`;
+  }
+  if (greedy){
+    g += `<line x1="${m.l}" y1="${Y(greedy)}" x2="${m.l+iw}" y2="${Y(greedy)}"
+      stroke="#14161c" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${m.l+iw+12}" y="${Y(greedy)+4}" font-family="IBM Plex Mono, monospace"
+      font-size="11.5" fill="#14161c">greedy ${(greedy*100).toFixed(1)}%</text>`;
+  }
+  series.forEach(s => {
+    const c = `hsl(${hue(s.temperature).toFixed(0)} 70% 46%)`;
+    const d = s.curve.map((v,i) => `${i?'L':'M'}${X(i+1).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    g += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.4"
+      stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.curve.forEach((v,i) => {
+      g += `<circle cx="${X(i+1)}" cy="${Y(v)}" r="4" fill="${c}"/>`;
+    });
+    const last = s.curve[s.curve.length-1];
+    g += `<text x="${m.l+iw+12}" y="${Y(last)+4}" font-family="IBM Plex Mono, monospace"
+      font-size="11.5" fill="${c}">T ${s.temperature} · ${(last*100).toFixed(1)}%</text>`;
+  });
+
+  return `<svg viewBox="0 0 ${W} ${H}" role="img"
+    aria-label="Accuracy against number of sampled reasoning chains">
+    ${g}
+    <text x="${m.l+iw/2}" y="${H-8}" text-anchor="middle" font-family="Public Sans, sans-serif"
+      font-size="12.5" fill="#6d7484">samples aggregated per problem (k)</text>
+    <text x="16" y="${m.t+ih/2}" text-anchor="middle" font-family="Public Sans, sans-serif"
+      font-size="12.5" fill="#6d7484" transform="rotate(-90 16 ${m.t+ih/2})">accuracy</text>
+  </svg>`;
+}
+
+fetch('/api/gsm8k').then(r => r.json()).then(d => {
+  if (d.error){ $('outD').innerHTML = errBox(d.error); return; }
+
+  const best = d.series.reduce((a,b) => b.curve[7] > a.curve[7] ? b : a);
+  paint($('panelD'), best.temperature);
+
+  const rows = d.series.map(s => `<tr class="${s === best ? 'best' : ''}">
+      <td>${s.temperature}</td>
+      <td>${(s.single_sample*100).toFixed(1)}%</td>
+      <td>${(s.curve[3]*100).toFixed(1)}%</td>
+      <td>${(s.curve[7]*100).toFixed(1)}%</td>
+      <td>${(s.truncation_rate*100).toFixed(1)}%</td></tr>`).join('');
+
+  const flips = d.flips.map(f => `<div class="flip">
+      <div class="q">problem ${f.problem} · correct answer ${f.gold}</div>
+      greedy answered <strong>${f.greedy}</strong>, majority vote answered <strong>${f.vote}</strong>
+      <div class="chips">${f.samples.map(p =>
+        `<span class="chip ${p === null ? '' : (p === f.gold ? 'hit' : 'miss')}">${
+          p === null ? 'truncated' : p}</span>`).join('')}</div>
+    </div>`).join('');
+
+  $('outD').innerHTML = `
+    <div class="chartwrap">${lineChart(d.series, d.greedy_accuracy)}</div>
+    <table>
+      <thead><tr><th>Temperature</th><th>One sample</th><th>Vote of 4</th>
+        <th>Vote of 8</th><th>Truncated</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="verdict">
+      <strong>A single random sample is worse than greedy decoding
+      (${(best.single_sample*100).toFixed(1)}% against ${(d.greedy_accuracy*100).toFixed(1)}%).
+      Eight of them, voted, are better (${(best.curve[7]*100).toFixed(1)}%).</strong>
+      Randomness is not itself an advantage; what it produces is diversity, and diversity only
+      pays once something aggregates it. The gain costs eight times the compute, and the curve
+      is nearly flat past k = 4 — in practice that is where to stop.
+    </div>
+    <h3 style="font-family:var(--display);font-weight:700;font-size:16px;margin:30px 0 4px">
+      Problems greedy decoding gets wrong and voting gets right</h3>
+    <p class="note" style="margin-bottom:12px">at T = ${best.temperature}, ${d.n_problems} problems evaluated</p>
+    ${flips || '<p class="empty">No problems flipped at this temperature.</p>'}`;
+}).catch(() => {
+  $('outD').innerHTML = errBox('Could not load results. Is the backend running?');
+});
+</script>
+</body>
+</html>

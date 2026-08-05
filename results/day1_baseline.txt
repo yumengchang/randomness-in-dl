@@ -1,0 +1,50 @@
+============================================================
+DEMO 1: Fixed seed (seed=42, temperature=1.0)
+Expected: all three outputs identical -> reproducibility
+============================================================
+[run 1] A brilliant canopy of orange, pink, and violet ignites the horizon as the sun dips below the endless, shimmering glass of the ocean, casting long reflections that dance across rolling waves until only the silhouetted coast remains against a softening twilight sky.
+[run 2] A brilliant canopy of orange, pink, and violet ignites the horizon as the sun dips below the endless, shimmering glass of the ocean, casting long reflections that dance across rolling waves until only the silhouetted coast remains against a softening twilight sky.
+[run 3] A brilliant canopy of orange, pink, and violet ignites the horizon as the sun dips below the endless, shimmering glass of the ocean, casting long reflections that dance across rolling waves until only the silhouetted coast remains against a softening twilight sky.
+
+============================================================
+DEMO 2: No fixed seed (temperature=1.0)
+Expected: three different outputs -> stochastic decoding
+============================================================
+[run 1] As the sun dips below the horizon, its golden glow transforms the restless ocean into a shimmering tapestry of amber and rose, casting long reflections that dance across the endless waves like liquid fire before finally vanishing behind the darkening shore.
+[run 2] As the sun dips beneath the horizon, its final rays paint the vast expanse of ocean in brilliant shades of crimson and gold while casting long, shimmering reflections that dance across the gentle waves.
+[run 3] As the sun dips below the horizon, painting the sky in vibrant hues of orange and pink that reflect upon the gentle, rhythmic waves crashing against the distant shore.
+
+============================================================
+DEMO 3: Temperature sweep on a familiar creative task
+Note: this task has a highly concentrated token distribution,
+so temperature has little visible effect. See DEMO 4.
+============================================================
+[T=0.0] As the sun dips below the horizon, its fiery orange and crimson glow melts into the deepening indigo sky while casting shimmering ribbons of light across the gently rolling waves.
+[T=0.5] As the sun dips below the horizon, its golden rays paint the sky in vibrant hues of orange and pink while casting shimmering reflections across the gentle waves that lap against the shore.
+[T=1.0] A brilliant canopy of orange, crimson, and gold stretches across the horizon as it bleeds into deep indigo water below, while scattered clouds burn like embers before finally surrendering to the creeping twilight.
+[T=1.5] As the sun dips below the horizon, its molten gold ignites a fiery canvas of orange and violet that ripples across the deep indigo sea like liquid flame.
+
+============================================================
+DEMO 4: Temperature is task-dependent
+Expected: creative task benefits from high T,
+          arithmetic task degrades at high T
+============================================================
+--- Creative task (no single correct answer) ---
+[T=0.0, run 1] **Velum Azure**: A rare shade of blue-grey found only at the horizon where twilight meets deep space, possessing an iridescent sheen that shifts from cold steel to warm pearl depending on the angle of observation.
+[T=0.0, run 2] **Velum Azure**: A rare shade of blue-grey found only at the horizon where twilight meets deep space, possessing an iridescent sheen that shifts from cold steel to warm pearl depending on the angle of observation.
+[T=0.0, run 3] **Velum Azure**: A rare shade of blue-grey found only at the horizon where twilight meets deep space, possessing an iridescent sheen that shifts from cold steel to warm pearl depending on the angle of observation.
+[T=1.5, run 1] Achromatic: The soft, iridescent shimmer of twilight fading over the horizon where day still holds but night is already whispering through silver mist against deep slate shadows.
+[T=1.5, run 2] **Crimson Umber**: A muted, earthy shade of deep red resembling dried blood staining wet sand after a long night's rain.
+[T=1.5, run 3] **Siderose**: A luminous, pearlescent blue-grey hue found only on the upper atmosphere of ice planets, glowing with an internal light when struck by starlight but remaining cold to the touch like a fresh snowflake.
+
+--- Arithmetic task (correct answer = 408) ---
+[T=0.0, run 1] CORRECT | 408
+[T=0.0, run 2] CORRECT | 408
+[T=0.0, run 3] CORRECT | 408
+[T=0.0, run 4] CORRECT | 408
+[T=0.0, run 5] CORRECT | 408
+[T=1.5, run 1] CORRECT | 408
+[T=1.5, run 2] CORRECT | 408
+[T=1.5, run 3] CORRECT | 408
+[T=1.5, run 4] CORRECT | 408
+[T=1.5, run 5] CORRECT | 408
